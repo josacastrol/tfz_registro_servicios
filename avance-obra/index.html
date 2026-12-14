@@ -200,7 +200,7 @@ const done=(e,i)=>A[e.id+'_'+i];
 function st(e){const ss=TIP[e.tipo].p.map((_,i)=>done(e,i)?'ok':'');const n=ss.filter(Boolean).length;return{ss,n,tot:ss.length,k:n===ss.length?'fin':n?'run':''}}
 const isAdm=()=>ROL==='admin';
 
-async function api(action,data={}){const r=await fetch(API,{method:'POST',body:JSON.stringify({action,obra:OBRA,pin:PIN,nombre:ME,...data})});const j=await r.json();if(!j.ok)throw new Error(j.error||'Error del servidor');return j}
+async function api(action,data={}){if(API.startsWith('PEGAR'))throw new Error('la app aún no está conectada al servidor de Google');const r=await fetch(API,{method:'POST',body:JSON.stringify({action,obra:OBRA,pin:PIN,nombre:ME,...data})});let j;try{j=JSON.parse(await r.text())}catch{throw new Error('el servidor de Google no respondió bien; revisa que la implementación tenga acceso para Cualquier usuario')}if(!j.ok)throw new Error(j.error||'Error del servidor');return j}
 function apply(j){A={};for(const a of j.avance||[])if(typeof a.eq==='string')A[a.eq+'_'+a.paso]={por:a.por,ts:a.ts};N=(j.notas||[]).filter(n=>typeof n.eq==='string');P={};for(const p of j.plan||[])P[p.eq]=p;if(j.rol&&j.rol!==ROL){ROL=j.rol;ls.set('tfz_rol',ROL);roleUI()}loaded=true;$('#note').textContent='';render()}
 async function load(){if(!PIN||busy.size)return;try{apply(await api('estado'))}catch(e){$('#note').textContent=navigator.onLine?'No se pudo actualizar: '+e.message:'Sin conexión. Se actualizará cuando vuelva la señal.';if(/acceso/i.test(e.message))logout()}}
 
