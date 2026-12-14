@@ -1,5 +1,6 @@
 // TFZ · Avance de obra — servidor en Google Apps Script
 // 1. Cambia los dos códigos de acceso de abajo (no los compartas en el repositorio).
+//    Pégalo en un proyecto nuevo de script.google.com (no hace falta crear hojas de cálculo).
 // 2. Implementar > Nueva implementación > Aplicación web
 //    Ejecutar como: Yo · Quién tiene acceso: Cualquier usuario
 // 3. Copia la URL de la aplicación web y pégala en avance-obra/index.html (const API).
@@ -55,8 +56,18 @@ function conLock(f) {
   try { return f(); } finally { l.releaseLock(); }
 }
 
+// El script crea solo su hoja de registro en tu Drive la primera vez (no tienes que crearla).
+function libro() {
+  const pr = PropertiesService.getScriptProperties();
+  const id = pr.getProperty('LIBRO_ID');
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) {} }
+  const ss = SpreadsheetApp.create('TFZ Avance de obra - registro');
+  pr.setProperty('LIBRO_ID', ss.getId());
+  return ss;
+}
+
 function hoja(nombre, enc) {
-  const ss = SpreadsheetApp.getActive();
+  const ss = libro();
   let h = ss.getSheetByName(nombre);
   if (!h) {
     h = ss.insertSheet(nombre);

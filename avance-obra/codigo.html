@@ -1,0 +1,177 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Código Apps Script · TFZ Avance</title>
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#141517;color:#eceef0;padding:16px}button{width:100%;min-height:56px;font:600 18px system-ui;border:0;border-radius:8px;background:#ff4f00;color:#fff}pre{white-space:pre-wrap;font-size:12px;background:#1d1f22;padding:12px;border-radius:8px;overflow-wrap:anywhere}#m{min-height:1.4em;color:#3cc988}</style></head>
+<body><h2 style="margin:0 0 8px">Código para Apps Script</h2><p>Toca el botón, luego pega en script.google.com.</p><button id="b">Copiar código</button><p id="m"></p><pre id="c">// TFZ · Avance de obra — servidor en Google Apps Script
+// 1. Cambia los dos códigos de acceso de abajo (no los compartas en el repositorio).
+//    Pégalo en un proyecto nuevo de script.google.com (no hace falta crear hojas de cálculo).
+// 2. Implementar &gt; Nueva implementación &gt; Aplicación web
+//    Ejecutar como: Yo · Quién tiene acceso: Cualquier usuario
+// 3. Copia la URL de la aplicación web y pégala en avance-obra/index.html (const API).
+
+const PIN_TECNICO = &#x27;CAMBIAR-TECNICO&#x27;;
+const PIN_ADMIN = &#x27;CAMBIAR-ADMIN&#x27;;
+const CARPETA_FOTOS = &#x27;TFZ Avance de obra - fotos&#x27;;
+const ZONA = &#x27;America/Bogota&#x27;;
+
+const H_AV = [&#x27;Obra&#x27;, &#x27;Equipo&#x27;, &#x27;Paso&#x27;, &#x27;Actividad&#x27;, &#x27;Hecho por&#x27;, &#x27;Fecha&#x27;];
+const H_NO = [&#x27;Id&#x27;, &#x27;Obra&#x27;, &#x27;Equipo&#x27;, &#x27;Nota&#x27;, &#x27;Fotos&#x27;, &#x27;Autor&#x27;, &#x27;Fecha&#x27;];
+const H_PL = [&#x27;Obra&#x27;, &#x27;Equipo&#x27;, &#x27;Inicio&#x27;, &#x27;Fin&#x27;];
+
+function doGet() {
+  return out({ ok: true, app: &#x27;TFZ avance de obra&#x27; });
+}
+
+function doPost(e) {
+  let r;
+  try {
+    const q = JSON.parse(e.postData.contents);
+    const rol = q.pin === PIN_ADMIN ? &#x27;admin&#x27; : q.pin === PIN_TECNICO ? &#x27;tecnico&#x27; : null;
+    if (!rol) return out({ ok: false, error: &#x27;Código de acceso incorrecto&#x27; });
+    const obra = String(q.obra || &#x27;&#x27;).slice(0, 60);
+    if (!obra) throw new Error(&#x27;Falta la obra&#x27;);
+    switch (q.action) {
+      case &#x27;login&#x27;: r = {}; break;
+      case &#x27;estado&#x27;: r = estado(obra); break;
+      case &#x27;marcar&#x27;: r = conLock(() =&gt; marcar(obra, q)); break;
+      case &#x27;nota&#x27;: r = nota(obra, q); break;
+      case &#x27;borrarNota&#x27;: r = conLock(() =&gt; borrarNota(obra, q, rol)); break;
+      case &#x27;plan&#x27;:
+        if (rol !== &#x27;admin&#x27;) throw new Error(&#x27;Solo el administrador cambia las fechas&#x27;);
+        r = conLock(() =&gt; plan(obra, q));
+        break;
+      default: throw new Error(&#x27;Acción desconocida&#x27;);
+    }
+    r.ok = true;
+    r.rol = rol;
+  } catch (err) {
+    r = { ok: false, error: String((err &amp;&amp; err.message) || err) };
+  }
+  return out(r);
+}
+
+function out(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function conLock(f) {
+  const l = LockService.getScriptLock();
+  l.waitLock(20000);
+  try { return f(); } finally { l.releaseLock(); }
+}
+
+// El script crea solo su hoja de registro en tu Drive la primera vez (no tienes que crearla).
+function libro() {
+  const pr = PropertiesService.getScriptProperties();
+  const id = pr.getProperty(&#x27;LIBRO_ID&#x27;);
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) {} }
+  const ss = SpreadsheetApp.create(&#x27;TFZ Avance de obra - registro&#x27;);
+  pr.setProperty(&#x27;LIBRO_ID&#x27;, ss.getId());
+  return ss;
+}
+
+function hoja(nombre, enc) {
+  const ss = libro();
+  let h = ss.getSheetByName(nombre);
+  if (!h) {
+    h = ss.insertSheet(nombre);
+    h.appendRow(enc);
+    h.setFrozenRows(1);
+    h.getRange(1, 1, 1, enc.length).setFontWeight(&#x27;bold&#x27;);
+  }
+  return h;
+}
+
+function filas(h) {
+  const v = h.getDataRange().getValues();
+  v.shift();
+  return v;
+}
+
+function fecha(d) {
+  return d instanceof Date ? Utilities.formatDate(d, ZONA, &#x27;yyyy-MM-dd&#x27;) : String(d);
+}
+
+function nombre(q) {
+  return String(q.nombre || &#x27;&#x27;).trim().slice(0, 60) || &#x27;Sin nombre&#x27;;
+}
+
+function estado(obra) {
+  const avance = filas(hoja(&#x27;Avance&#x27;, H_AV)).filter(f =&gt; f[0] === obra)
+    .map(f =&gt; ({ eq: f[1], paso: Number(f[2]), por: f[4], ts: new Date(f[5]).getTime() }));
+  const notas = filas(hoja(&#x27;Notas&#x27;, H_NO)).filter(f =&gt; f[1] === obra)
+    .map(f =&gt; ({ id: f[0], eq: f[2], txt: f[3], fotos: String(f[4] || &#x27;&#x27;).split(&#x27;,&#x27;).filter(String), por: f[5], ts: new Date(f[6]).getTime() }))
+    .reverse();
+  const planes = filas(hoja(&#x27;Plan&#x27;, H_PL)).filter(f =&gt; f[0] === obra)
+    .map(f =&gt; ({ eq: f[1], ini: fecha(f[2]), fin: fecha(f[3]) }));
+  return { avance: avance, notas: notas, plan: planes };
+}
+
+function marcar(obra, q) {
+  const h = hoja(&#x27;Avance&#x27;, H_AV);
+  const v = h.getDataRange().getValues();
+  for (let i = v.length - 1; i &gt;= 1; i--) {
+    if (v[i][0] === obra &amp;&amp; v[i][1] === q.eq &amp;&amp; Number(v[i][2]) === Number(q.paso)) h.deleteRow(i + 1);
+  }
+  if (q.on) h.appendRow([obra, q.eq, Number(q.paso), String(q.actividad || &#x27;&#x27;), nombre(q), new Date()]);
+  return estado(obra);
+}
+
+function carpeta() {
+  const it = DriveApp.getFoldersByName(CARPETA_FOTOS);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(CARPETA_FOTOS);
+}
+
+function nota(obra, q) {
+  const ids = [];
+  const fotos = (q.fotos || []).slice(0, 10);
+  if (fotos.length) {
+    const fol = carpeta();
+    fotos.forEach((f, i) =&gt; {
+      const blob = Utilities.newBlob(Utilities.base64Decode(f.data), f.mime || &#x27;image/jpeg&#x27;,
+        obra + &#x27;_&#x27; + q.eq + &#x27;_&#x27; + Date.now() + &#x27;_&#x27; + i + &#x27;.jpg&#x27;);
+      const file = fol.createFile(blob);
+      try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+      ids.push(file.getId());
+    });
+  }
+  return conLock(() =&gt; {
+    hoja(&#x27;Notas&#x27;, H_NO).appendRow([Utilities.getUuid(), obra, q.eq, String(q.txt || &#x27;&#x27;).slice(0, 2000), ids.join(&#x27;,&#x27;), nombre(q), new Date()]);
+    return estado(obra);
+  });
+}
+
+function borrarNota(obra, q, rol) {
+  const h = hoja(&#x27;Notas&#x27;, H_NO);
+  const v = h.getDataRange().getValues();
+  for (let i = v.length - 1; i &gt;= 1; i--) {
+    if (v[i][0] === q.id &amp;&amp; v[i][1] === obra) {
+      if (rol !== &#x27;admin&#x27; &amp;&amp; v[i][5] !== nombre(q)) throw new Error(&#x27;Solo quien la escribió puede borrarla&#x27;);
+      String(v[i][4] || &#x27;&#x27;).split(&#x27;,&#x27;).filter(String).forEach(id =&gt; {
+        try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {}
+      });
+      h.deleteRow(i + 1);
+    }
+  }
+  return estado(obra);
+}
+
+function plan(obra, q) {
+  const h = hoja(&#x27;Plan&#x27;, H_PL);
+  const nuevos = (q.plan || []).filter(p =&gt; /^\d{4}-\d{2}-\d{2}$/.test(p.ini) &amp;&amp; /^\d{4}-\d{2}-\d{2}$/.test(p.fin));
+  const eqs = nuevos.map(p =&gt; p.eq);
+  const v = h.getDataRange().getValues();
+  for (let i = v.length - 1; i &gt;= 1; i--) {
+    if (v[i][0] === obra &amp;&amp; eqs.indexOf(v[i][1]) &gt;= 0) h.deleteRow(i + 1);
+  }
+  nuevos.forEach(p =&gt; h.appendRow([obra, p.eq, &quot;&#x27;&quot; + p.ini, &quot;&#x27;&quot; + p.fin]));
+  return estado(obra);
+}
+
+// Ejecuta esta función una vez desde el editor para conceder permisos y crear las hojas.
+function preparar() {
+  hoja(&#x27;Avance&#x27;, H_AV);
+  hoja(&#x27;Notas&#x27;, H_NO);
+  hoja(&#x27;Plan&#x27;, H_PL);
+  carpeta();
+}
+</pre>
+<script>document.getElementById('b').onclick=async()=>{const t=document.getElementById('c').textContent;try{await navigator.clipboard.writeText(t);document.getElementById('m').textContent='Copiado ✓'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('c'));const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');document.getElementById('m').textContent='Copiado ✓'}}</script></body></html>
