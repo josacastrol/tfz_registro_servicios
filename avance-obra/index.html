@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TFZ Avance de obra · CNSR piso 3</title>
+<meta name="theme-color" content="#141517"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TFZ Avance">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--pn:light-dark(#fff,#1d1f22);--ink:light-dark(#111214,#eceef0);--mu:light-dark(#5b5f66,#9ca1a9);--ln:light-dark(#cdd0d4,#30333a);--ac:#ff4f00;--ok:light-dark(#0f8456,#3cc988);--bad:light-dark(#cc1f28,#ff5c61)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.08;font-weight:700}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.mu{color:var(--mu)}.small{font-size:13px;color:var(--mu)}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{padding:22px 0 18px}
+header h1{font-size:clamp(26px,5vw,42px)}
+.sub{margin:6px 0 0;color:var(--mu);font-size:15px}
+.read{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:flex-end;margin-top:16px}
+.big{font:600 clamp(52px,11vw,84px)/.9 "Geist Mono",monospace;letter-spacing:-.03em}.big small{font-size:.38em;color:var(--mu)}
+.kv b{display:block;font:600 26px/1 "Geist Mono",monospace}.kv span{font-size:13px;color:var(--mu)}
+.bar{height:14px;background:var(--pn);border:1px solid var(--ln);border-radius:99px;overflow:hidden;margin-top:16px}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+#note{margin:8px 0 0;font-size:14px;color:var(--bad)}
+.usr{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px;color:var(--mu);margin-bottom:10px}
+#login{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;padding:16px}#login[hidden]{display:none}
+#login form{width:min(380px,100%);display:grid;gap:12px}#login h2{font-size:30px}#login label{display:grid;gap:4px;font-size:13px;color:var(--mu)}
+</style>
+<header><div class="wrap">
+ <div class="usr"><span id="who"></span><button class="lk" id="salir">Cambiar usuario</button></div>
+ <h1>Reemplazo de fan coils · 3er piso</h1>
+ <p class="sub">Hospitalización · Clínica Nuestra Señora de los Remedios · Torre A (COT 4058) y Torre B (COT 4153)</p>
+ <div class="read"><div class="big"><span id="pct">0</span><small>% avance</small></div><div class="kv"><b id="kFin">0/15</b><span>equipos terminados</span></div><div class="kv"><b id="kRun">0</b><span>en ejecución</span></div></div>
+ <div class="bar"><i id="bar"></i></div>
+ <p id="note"></p>
+</div></header>
+
+<style>
+section{padding:18px 0 26px}
+.hd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;justify-content:space-between;margin-bottom:12px}.hd h2{font-size:24px}
+.towers{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.tw{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:14px}
+.tw h3{font-size:18px;margin-bottom:10px}.tw h3 span{display:block;font:500 13px Geist,sans-serif;color:var(--mu);margin-top:3px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rm{display:grid;gap:4px;text-align:left;padding:8px;border:1.5px solid var(--ln);border-radius:6px;background:var(--bg)}
+.rm b{font:600 15px/1 "Geist Mono",monospace;white-space:nowrap}
+.rm .pb{height:6px;border-radius:9px;background:var(--ln);overflow:hidden}.rm .pb i{display:block;height:100%;background:var(--ac)}
+.rm .tx{font-size:13px;color:var(--mu)}
+.rm.run{border-color:var(--ac)}.rm.fin{border-color:var(--ok)}.rm.fin .pb i{background:var(--ok)}.rm.fin .tx{color:var(--ok);font-weight:600}
+.art{width:100%;height:auto;display:block}
+.art .ctx{stroke:var(--ln);stroke-width:2;fill:none}.art .ctt{fill:var(--mu);font:500 13px Geist,sans-serif}
+.art .p{--c:light-dark(#a9adb3,#545961)}.art .p.k-ok{--c:var(--ok)}
+.art .s{fill:none;stroke:var(--c);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.art .t{stroke-width:1.5}.art .d{stroke-dasharray:6 5}
+.art .f{fill:color-mix(in srgb,var(--c) 14%,var(--pn));stroke:var(--c);stroke-width:2.5}
+.art .ins{fill:none;stroke:var(--c);stroke-opacity:.3;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+.spin{animation:sp 1.4s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes sp{to{transform:rotate(360deg)}}
+.flow{stroke-dasharray:7 4;animation:fl .8s linear infinite}@keyframes fl{to{stroke-dashoffset:-22}}
+</style>
+<section><div class="wrap">
+ <div class="hd"><h2>Habitaciones</h2><span class="small">Toca una habitación para marcar avance · el dibujo se pinta de verde</span></div>
+ <div class="towers">
+  <div class="tw"><h3>Torre A<span>301-302 mini split · 306 a 318 consolas hidrónicas · 18.000 BTU</span></h3><div class="grid" id="twA"></div></div>
+  <div class="tw"><h3>Torre B<span>341 a 348 fan coils desnudos horizontales · 18.000 BTU</span></h3><div class="grid" id="twB"></div></div>
+ </div>
+</div></section>
+
+<style>
+.gbox{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:12px 14px}
+.gr{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;min-height:30px}
+.gl{background:none;border:0;padding:4px 0;text-align:left;font:500 13px "Geist Mono",monospace;white-space:nowrap}
+.gt{position:relative;height:20px}
+.gt::after{content:"";position:absolute;top:-5px;bottom:-5px;left:var(--tp);width:2px;background:var(--ac);display:var(--tv)}
+.gb{position:absolute;top:3px;bottom:3px;border:1px solid var(--mu);border-radius:3px;overflow:hidden;background:var(--bg)}
+.gb i{display:block;height:100%;background:var(--ac)}.gb.fin{border-color:var(--ok)}.gb.fin i{background:var(--ok)}
+.gax{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;font-size:13px;color:var(--mu);margin-bottom:4px}
+.gax div{position:relative;height:18px}.gax span{position:absolute;white-space:nowrap}
+input,textarea{font-size:16px;padding:9px 10px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);min-height:44px}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:6px;background:var(--ink);color:var(--bg);font-weight:600}
+.btn.o{background:none;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:12px}.row label{display:grid;font-size:13px;color:var(--mu)}
+</style>
+<section><div class="wrap">
+ <div class="hd"><h2>Cronograma</h2><span class="small" id="gnote"></span></div>
+ <div class="gbox"><div class="gax"><span></span><div id="gax"></div></div><div id="gantt"></div></div>
+ <div class="row" id="repBox" hidden><label>Reprogramar todo desde<input type="date" id="ini0"></label><button class="btn o" id="repBtn">Aplicar</button><span class="small">1 día por equipo (2 el mini split), lunes a sábado</span></div>
+</div></section>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:20;display:flex;justify-content:flex-end;background:rgb(0 0 0/.45)}#sheet[hidden]{display:none}
+.pn{width:min(560px,100%);height:100%;overflow:auto;background:var(--bg);padding:0 16px 60px}
+.ph1{display:flex;gap:10px;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);padding:14px 0 10px;z-index:2}
+.ph1 h2{font:600 30px/1 "Geist Mono",monospace}
+.x{min-width:44px;min-height:44px;border:1px solid var(--ln);border-radius:6px;background:var(--pn);font-size:22px}
+#art{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:10px}
+.chk{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
+.chk button{width:100%;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:center;text-align:left;min-height:52px;padding:8px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--pn)}
+.chk .c{width:28px;height:28px;border-radius:50%;border:2px solid var(--ln);display:grid;place-items:center;color:#fff;font-weight:700}
+.chk .on{border-color:var(--ok)}.chk .on .c{background:var(--ok);border-color:var(--ok)}
+.chk small{display:block;font-size:13px;color:var(--mu)}
+.chk button:disabled{cursor:default}
+h3.st{font-size:18px;margin:22px 0 8px}
+.nf{display:grid;gap:8px}
+.nt{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:10px 12px;margin-top:8px}
+.nt p{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ph{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ph img{width:88px;height:88px;object-fit:cover;border-radius:4px;border:1px solid var(--ln);display:block}
+.lk{background:none;border:0;padding:4px 0;font-size:13px;color:var(--bad);text-decoration:underline}
+details{margin-top:18px}summary{cursor:pointer;color:var(--mu);font-size:14px;min-height:32px}
+#msg{font-size:14px;min-height:1.2em;margin:0}
+</style>
+<div id="sheet" hidden><div class="pn" role="dialog" aria-modal="true" aria-labelledby="shH">
+ <div class="ph1"><div><h2 id="shH"></h2><div class="small" id="shT"></div></div><button class="x" id="close" aria-label="Cerrar">×</button></div>
+ <div id="art"></div>
+ <ul class="chk" id="chk"></ul>
+ <h3 class="st">Notas y fotos</h3>
+ <div class="nf" id="nf"><textarea id="nTx" rows="2" placeholder="Opcional: novedad, material, observación"></textarea><input type="file" id="nFo" accept="image/*" multiple><button class="btn" id="nBtn">Agregar nota</button><p id="msg"></p></div>
+ <div id="notes"></div>
+ <details id="plBox" hidden><summary>Fechas programadas</summary><div class="row"><label>Inicio<input type="date" id="pIni"></label><label>Fin<input type="date" id="pFin"></label><button class="btn o" id="pSave">Guardar</button></div></details>
+</div></div>
+
+<div id="login" hidden><form id="lgF"><h2>TFZ · Avance de obra</h2><p class="mu" style="margin:0">Reemplazo de fan coils, 3er piso CNSR</p>
+ <label>Tu nombre<input id="lgN" autocomplete="name" required></label>
+ <label>Código de acceso<input id="lgP" type="password" required></label>
+ <button class="btn">Entrar</button><p id="lgM" class="small" style="color:var(--bad);margin:0"></p></form></div>
+<script>
+{
+const API='PEGAR_AQUI_URL_DE_APPS_SCRIPT';
+const OBRA='CNSR-piso3';
+const H=['Cierre de válvulas de corte y drenaje del tramo','Desmonte del equipo existente','Montaje del equipo nuevo','Cambio de tramo de tubería de entrada y salida','Cambio de válvula de 3 vías por válvula unidireccional','Aislamiento en poliuretano con chaqueta de aluminio',null,'Conexión eléctrica 220 V y control digital','Llenado, purga y arranque'];
+const TIP={
+ fd:{n:'Fan coil desnudo descarga horizontal 18.000 BTU',p:H.map(x=>x??'Adecuación de ducto de suministro y flota de seguridad en bandeja')},
+ ch:{n:'Consola tipo split hidrónica 18.000 BTU',p:H.map(x=>x??'Drenaje de condensado y flota de seguridad en bandeja')},
+ ms:{n:'Mini split 18.000 BTU (reemplaza fan coil)',p:['Cierre y taponado de la acometida de agua helada','Desmonte del fan coil existente','Montaje de unidad evaporadora','Montaje de unidad condensadora','Tubería de refrigerante y aislamiento','Prueba de presión, vacío y carga de refrigerante','Drenaje de condensado','Conexión eléctrica 220 V y control','Arranque']}
+};
+const EQ=[['A','301-302','ms'],['A','306-307','ch'],['A','308-309','ch'],['A','310-311','ch'],['A','312-314','ch'],['A','315-316','ch'],['A','317-318','ch'],...['341','342','343','344','345','346','347','348'].map(h=>['B',h,'fd'])].map(([t,hab,tipo])=>({id:t+hab.replace('-','_'),t,hab,tipo}));
+const SL={'':'Pendiente',ok:'Hecho'};const sel=new Set();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pD=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const fD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const okD=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s));
+const dm=s=>pD(s).toLocaleDateString('es-CO',{day:'numeric',month:'short'});
+const when=t=>new Date(+t||0).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
+let ME=ls.get('tfz_nombre')||'',PIN=ls.get('tfz_pin')||'',ROL=ls.get('tfz_rol')||'';
+let A={},N=[],P={},cur=null,busy=new Set(),loaded=false;
+const bv=(x,y)=>`<circle class="f" cx="${x}" cy="${y}" r="6"/><path class="s" d="M${x} ${y-6}v-8h9"/>`;
+const cv=(x,y)=>`<path class="f" d="M${x-9} ${y-7}L${x+9} ${y+7}V${y-7}L${x-9} ${y+7}Z"/><path class="s" d="M${x} ${y}V${y-14}"/><rect class="f" x="${x-8}" y="${y-25}" width="16" height="11" rx="2"/>`;
+const fan=(x,y,r,sp)=>{let b='';for(const a of[0,120,240]){const t=a*Math.PI/180;b+=`M${x} ${y}Q${(x+r*.7*Math.cos(t+.6)).toFixed(1)} ${(y+r*.7*Math.sin(t+.6)).toFixed(1)} ${(x+r*.85*Math.cos(t)).toFixed(1)} ${(y+r*.85*Math.sin(t)).toFixed(1)}`}return`<g class="${sp?'spin':''}"><circle class="s t" cx="${x}" cy="${y}" r="${r}"/><path class="s" d="${b}"/></g>`};
+const arr=(x,y,l,fl,dx=0)=>`<path class="s${fl?' flow':''}" d="M${x} ${y}q${dx+4} ${l/2} ${dx} ${l}"/><path class="s" d="M${x+dx-5} ${y+l-6}l5 6l5-6"/>`;
+const tst=(x,y)=>`<rect class="f" x="${x}" y="${y}" width="34" height="42" rx="5"/><rect class="s t" x="${x+6}" y="${y+7}" width="22" height="12" rx="1"/><circle class="s t" cx="${x+17}" cy="${y+30}" r="4"/>`;
+function art(e,ss,big){const n=TIP[e.tipo].p,run=ss[8]==='ok'||ss[8]==='rev',fl=ss[8]==='ok';
+ const G=(i,inner,bx,by)=>`<g class="p k-${ss[i]||'no'}" data-step="${i}"><title>${i+1}. ${esc(n[i])} · ${SL[ss[i]||'']}</title>${inner}</g>`;
+ let c='';
+ if(e.tipo==='fd'){const sp='M8 140H180V108',rt='M8 166H214V108';
+  c=`<path class="ctx" d="M0 22H360M130 22V50M230 22V50"/>${big?'<text class="ctt" x="4" y="16">losa / cielo raso</text>':''}`
+  +G(1,`<rect class="s d" x="100" y="40" width="140" height="58" rx="3"/>`,100,40)
+  +G(5,`<path class="ins" d="${sp.replace('M8','M50')}"/><path class="ins" d="${rt.replace('M8','M50')}"/>`,96,184)
+  +G(3,`<path class="s" d="${sp}"/><path class="s" d="${rt}"/>`,196,126)
+  +G(0,bv(30,140)+bv(30,166),14,118)
+  +G(4,cv(104,140),126,112)
+  +G(2,`<rect class="f" x="110" y="50" width="140" height="58" rx="3"/><path class="s t" d="M198 56V102M206 56V102M214 56V102M222 56V102M230 56V102M238 56V102"/>`+fan(148,79,18,run),180,40)
+  +G(6,`<path class="f" d="M250 58L280 63H336V95H280L250 100Z"/><rect class="f" x="304" y="95" width="30" height="6"/><path class="s" d="M188 112V118H252V112M246 118V125"/><circle class="f" cx="246" cy="130" r="4"/>`,310,50)
+  +G(7,`<path class="s t" d="M252 96H266V171H296"/>`+tst(296,150),346,148)
+  +G(8,arr(309,106,22,fl)+arr(319,106,22,fl)+arr(329,106,22,fl),290,122)}
+ else if(e.tipo==='ch'){const sp='M115 96V140H8',rt='M132 96V162H8';
+  c=`<path class="ctx" d="M0 192H360"/>${big?'<text class="ctt" x="4" y="16">muro habitación</text>':''}`
+  +G(1,`<rect class="s d" x="82" y="30" width="180" height="58" rx="12"/>`,82,30)
+  +G(5,`<path class="ins" d="${sp.replace('V140H8','V140H46')}"/><path class="ins" d="${rt.replace('V162H8','V162H46')}"/>`,60,184)
+  +G(3,`<path class="s" d="${sp}"/><path class="s" d="${rt}"/>`,160,178)
+  +G(0,bv(28,140)+bv(28,162),12,118)
+  +G(4,cv(76,140),98,112)
+  +G(2,`<rect class="f" x="90" y="40" width="180" height="58" rx="12"/><rect class="s t" x="122" y="56" width="116" height="16" rx="8"/><path class="s t" d="M140 56V72M158 56V72M176 56V72M194 56V72M212 56V72M230 56V72M108 88H252"/>`,180,26)
+  +G(6,`<path class="s d" d="M256 98V112L268 190"/><path class="s" d="M232 98V105"/><circle class="f" cx="232" cy="110" r="4"/>`,284,158)
+  +G(7,`<path class="s t" d="M270 62H303V116"/>`+tst(286,116),346,116)
+  +G(8,arr(140,102,24,fl,10)+arr(180,102,24,fl,10)+arr(220,102,24,fl,10),205,148)}
+ else{c=`<path class="ctx" d="M0 192H360"/><path class="ctx" style="stroke-width:5" d="M232 6V192"/>${big?'<text class="ctt" x="4" y="16">interior</text><text class="ctt" x="244" y="16">exterior</text>':''}`
+  +G(1,`<rect class="s d" x="32" y="28" width="166" height="54" rx="10"/>`,32,28)
+  +G(0,`<path class="s" d="M8 162H48M8 180H48"/><rect class="f" x="48" y="155" width="9" height="14" rx="2"/><rect class="f" x="48" y="173" width="9" height="14" rx="2"/>`,30,140)
+  +G(2,`<rect class="f" x="40" y="36" width="160" height="50" rx="12"/><rect class="s t" x="70" y="50" width="100" height="14" rx="7"/><path class="s t" d="M56 78H184"/>`,120,24)
+  +G(4,`<path class="ins" d="M200 60H213V163H250"/><path class="s" d="M200 56H217V160H250"/><path class="s" d="M200 64H209V167H250"/>`,222,100)
+  +G(6,`<path class="s d" d="M188 86V100L176 190"/>`,160,150)
+  +G(3,`<rect class="f" x="250" y="112" width="100" height="76" rx="4"/><path class="s t" d="M326 120V180M334 120V180M342 120V180"/>`+fan(290,150,24,run),300,104)
+  +G(5,`<path class="s d" d="M256 180C256 140 302 128 302 102"/><rect class="f" x="282" y="94" width="42" height="8" rx="2"/><circle class="f" cx="292" cy="82" r="10"/><circle class="f" cx="314" cy="82" r="10"/><path class="s t" d="M292 82l5-5M314 82l-5-5"/>`,340,70)
+  +G(7,`<path class="s t" d="M115 86V124M200 44H226V36H300V112"/>`+`<rect class="f" x="100" y="124" width="30" height="40" rx="4"/><rect class="s t" x="106" y="130" width="18" height="10"/>`,84,150)
+  +G(8,arr(62,90,22,fl,8)+arr(150,90,22,fl,8)+arr(174,90,22,fl,8),56,124)}
+ return`<svg class="art" viewBox="0 0 360 200" role="img" aria-label="${esc(TIP[e.tipo].n)}">${c}</svg>`}
+
+
+function sched(start){let d=pD(start);const o={};for(const e of EQ){while(d.getDay()===0)d=add(d,1);const ini=new Date(d);let f=new Date(d);if(e.tipo==='ms'){f=add(f,1);while(f.getDay()===0)f=add(f,1)}o[e.id]={ini:fD(ini),fin:fD(f)};d=add(f,1)}return o}
+const DEF=sched('2026-12-21');
+const plan=e=>{const p=P[e.id];return p&&okD(p.ini)&&okD(p.fin)?p:DEF[e.id]};
+const done=(e,i)=>A[e.id+'_'+i];
+function st(e){const ss=TIP[e.tipo].p.map((_,i)=>done(e,i)?'ok':'');const n=ss.filter(Boolean).length;return{ss,n,tot:ss.length,k:n===ss.length?'fin':n?'run':''}}
+const isAdm=()=>ROL==='admin';
+
+async function api(action,data={}){const r=await fetch(API,{method:'POST',body:JSON.stringify({action,obra:OBRA,pin:PIN,nombre:ME,...data})});const j=await r.json();if(!j.ok)throw new Error(j.error||'Error del servidor');return j}
+function apply(j){A={};for(const a of j.avance||[])if(typeof a.eq==='string')A[a.eq+'_'+a.paso]={por:a.por,ts:a.ts};N=(j.notas||[]).filter(n=>typeof n.eq==='string');P={};for(const p of j.plan||[])P[p.eq]=p;if(j.rol&&j.rol!==ROL){ROL=j.rol;ls.set('tfz_rol',ROL);roleUI()}loaded=true;$('#note').textContent='';render()}
+async function load(){if(!PIN||busy.size)return;try{apply(await api('estado'))}catch(e){$('#note').textContent=navigator.onLine?'No se pudo actualizar: '+e.message:'Sin conexión. Se actualizará cuando vuelva la señal.';if(/acceso/i.test(e.message))logout()}}
+
+function renderTop(){let n=0,t=0,fin=0,run=0;for(const e of EQ){const s=st(e);n+=s.n;t+=s.tot;if(s.k==='fin')fin++;if(s.k==='run')run++}const p=Math.round(n/t*100);
+ $('#pct').textContent=p;$('#bar').style.width=p+'%';$('#kFin').textContent=fin+'/'+EQ.length;$('#kRun').textContent=run}
+function renderPlano(){for(const T of['A','B'])$('#tw'+T).innerHTML=EQ.filter(e=>e.t===T).map(e=>{const s=st(e);return`<button class="rm ${s.k}" data-eq="${e.id}"><b>${esc(e.hab)}</b>${art(e,s.ss,false)}<span class="pb"><i style="width:${Math.round(s.n/s.tot*100)}%"></i></span><span class="tx">${s.k==='fin'?'Terminado':s.n+' de '+s.tot}</span></button>`}).join('')}
+function renderGantt(){const ps=EQ.map(e=>({e,...plan(e)}));const a=new Date(Math.min(...ps.map(p=>pD(p.ini)))),b=new Date(Math.max(...ps.map(p=>pD(p.fin))));const span=Math.round((b-a)/864e5)+1;
+ const x=s=>Math.round((pD(s)-a)/864e5)/span*100,tp=(Math.round((pD(fD(new Date()))-a)/864e5)+.5)/span*100;
+ let ax='';for(let i=0;i<span;i++){const d=add(a,i);if(i===0||d.getDay()===1)ax+=`<span style="left:${i/span*100}%">${d.getDate()}/${d.getMonth()+1}</span>`}$('#gax').innerHTML=ax;
+ $('#gantt').innerHTML=ps.map(({e,ini,fin})=>{const s=st(e),l=x(ini),w=x(fin)-l+100/span;return`<div class="gr"><button class="gl" data-eq="${e.id}">${e.t}·${esc(e.hab)}</button><div class="gt" style="--tp:${tp}%;--tv:${tp>=0&&tp<=100?'block':'none'}"><span class="gb ${s.k}" style="left:${l}%;width:${w}%"><i style="width:${Math.round(s.n/s.tot*100)}%"></i></span></div></div>`}).join('');
+ $('#gnote').textContent=(Object.keys(P).length?'':'Fechas tentativas · ')+dm(fD(a))+' a '+dm(fD(b))+' · línea naranja = hoy'}
+const fid=f=>typeof f==='string'&&/^[\w-]+$/.test(f);
+function renderSheet(){if(!cur)return;const e=EQ.find(q=>q.id===cur),s=st(e);
+ $('#shT').textContent=TIP[e.tipo].n+' · '+(s.k==='fin'?'terminado':s.n+' de '+s.tot+' actividades');
+ $('#art').innerHTML=art(e,s.ss,true);
+ $('#chk').innerHTML=TIP[e.tipo].p.map((t,i)=>{const d=done(e,i);return`<li><button class="${d?'on':''}" data-i="${i}" aria-pressed="${!!d}"${busy.has(i)?' disabled':''}><span class="c">${d?'✓':''}</span><span>${i+1}. ${esc(t)}${d?`<small>${esc(d.por)} · ${when(d.ts)}</small>`:''}</span></button></li>`}).join('');
+ const ns=N.filter(n=>n.eq===cur);
+ $('#notes').innerHTML=ns.length?ns.map(n=>{const ph=(Array.isArray(n.fotos)?n.fotos:[]).filter(fid).map(f=>`<a href="https://drive.google.com/file/d/${f}/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${f}&sz=w400" alt="Foto" loading="lazy"></a>`).join('');
+  return`<div class="nt">${n.txt?`<p>${esc(n.txt)}</p>`:''}${ph?`<div class="ph">${ph}</div>`:''}<div class="small">${esc(n.por)} · ${when(n.ts)}${isAdm()||n.por===ME?` · <button class="lk" data-del="${esc(n.id)}">Borrar</button>`:''}</div></div>`}).join(''):'<p class="small">Sin notas.</p>'}
+function render(){renderTop();renderPlano();renderGantt();renderSheet()}
+
+function open(id){const e=EQ.find(q=>q.id===id);if(!e)return;cur=id;$('#shH').textContent=e.t+' · '+e.hab;const p=plan(e);$('#pIni').value=p.ini;$('#pFin').value=p.fin;$('#msg').textContent='';
+ $('#sheet').hidden=false;document.body.style.overflow='hidden';renderSheet();$('#close').focus()}
+function close(){cur=null;$('#sheet').hidden=true;document.body.style.overflow=''}
+const msg=(t,bad)=>{$('#msg').textContent=t;$('#msg').style.color=bad?'var(--bad)':'var(--ok)'};
+
+document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-eq],[data-i],[data-del]');if(!t)return;
+ if(t.dataset.eq){open(t.dataset.eq);return}
+ if(t.dataset.i&&cur){const i=+t.dataset.i,eq=cur,k=eq+'_'+i,prev=A[k],on=!prev,e=EQ.find(q=>q.id===eq);
+  if(on)A[k]={por:ME,ts:Date.now()};else delete A[k];busy.add(i);render();
+  try{apply(await api('marcar',{eq,paso:i,on,actividad:TIP[e.tipo].p[i]}))}catch(x){if(prev)A[k]=prev;else delete A[k];msg('No se guardó: '+(navigator.onLine?x.message:'sin conexión'),1)}busy.delete(i);render();return}
+ if(t.dataset.del){t.disabled=true;try{apply(await api('borrarNota',{id:t.dataset.del}))}catch(x){t.disabled=false;msg('No se pudo borrar: '+x.message,1)}}});
+$('#close').onclick=close;$('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
+
+async function shrink(f){try{const bm=await createImageBitmap(f);const k=Math.min(1,1280/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||f),'image/jpeg',.8))}catch{return f}}
+const b64=b=>new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.onerror=j;fr.readAsDataURL(b)});
+$('#nBtn').onclick=async()=>{if(!cur)return;const txt=$('#nTx').value.trim(),files=[...($('#nFo').files||[])].slice(0,10);if(!txt&&!files.length){msg('Escribe una nota o elige una foto.',1);return}
+ const b=$('#nBtn');b.disabled=true;try{const fotos=[];for(const [i,f] of files.entries()){msg(`Preparando foto ${i+1} de ${files.length}…`);const bl=await shrink(f);fotos.push({mime:bl.type||'image/jpeg',data:await b64(bl)})}
+  msg(files.length?'Subiendo…':'Guardando…');apply(await api('nota',{eq:cur,txt,fotos}));$('#nTx').value='';$('#nFo').value='';msg('Nota agregada.')}catch(e){msg('No se pudo guardar: '+(navigator.onLine?e.message:'sin conexión'),1)}b.disabled=false};
+$('#pSave').onclick=async()=>{const a=$('#pIni').value,b=$('#pFin').value;if(!okD(a)||!okD(b)||b<a){msg('Revisa las fechas.',1);return}try{apply(await api('plan',{plan:[{eq:cur,ini:a,fin:b}]}));msg('Fechas guardadas.')}catch(e){msg('No se pudo guardar: '+e.message,1)}};
+$('#repBtn').onclick=async()=>{const s=$('#ini0').value;if(!okD(s))return;const np=sched(s);$('#repBtn').disabled=true;try{apply(await api('plan',{plan:EQ.map(e=>({eq:e.id,...np[e.id]}))}))}catch(e){$('#gnote').textContent='No se pudo reprogramar: '+e.message}$('#repBtn').disabled=false};
+
+function roleUI(){$('#who').textContent=ME?ME+(isAdm()?' · administrador':' · técnico'):'';$('#plBox').hidden=!isAdm();$('#repBox').hidden=!isAdm();$('#ini0').value=DEF[EQ[0].id].ini}
+function logout(){ls.del('tfz_pin');ls.del('tfz_rol');PIN='';ROL='';$('#login').hidden=false}
+$('#salir').onclick=logout;
+$('#lgF').onsubmit=async ev=>{ev.preventDefault();const n=$('#lgN').value.trim(),p=$('#lgP').value.trim();if(!n||!p)return;$('#lgM').textContent='Verificando…';ME=n;PIN=p;
+ try{const j=await api('estado');ls.set('tfz_nombre',ME);ls.set('tfz_pin',PIN);$('#login').hidden=true;apply(j);roleUI()}catch(e){PIN='';$('#lgM').textContent=e.message}};
+
+render();
+if(API.startsWith('PEGAR')){$('#note').textContent='Falta configurar la URL del servidor (Apps Script).'}
+else if(!PIN){$('#lgN').value=ME;$('#login').hidden=false}
+else{roleUI();load()}
+setInterval(()=>{if(document.visibilityState==='visible')load()},20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()});
+window.addEventListener('online',load);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
