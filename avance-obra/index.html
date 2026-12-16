@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TFZ Avance de obra · CNSR piso 3</title>
+<meta property="og:title" content="Avance de obra · CNSR piso 3"><meta property="og:description" content="Toca para ver o marcar el avance por habitación"><meta property="og:type" content="website"><meta property="og:url" content="https://josacastrol.github.io/tfz_registro_servicios/avance-obra/"><meta property="og:image" content="https://josacastrol.github.io/tfz_registro_servicios/avance-obra/portada.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="theme-color" content="#141517"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TFZ Avance">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -117,7 +118,7 @@ h3.st{font-size:18px;margin:22px 0 8px}
 details{margin-top:18px}summary{cursor:pointer;color:var(--mu);font-size:14px;min-height:32px}
 #msg{font-size:14px;min-height:1.2em;margin:0}
 </style>
-<div id="env" hidden><a id="envA" href="https://wa.me/" target="_blank" rel="noopener">Enviar avance por WhatsApp</a></div>
+<div id="env" hidden><a id="envA" href="https://wa.me/" target="_blank" rel="noopener">Enviar avance al grupo</a></div>
 <div id="sheet" hidden><div class="pn" role="dialog" aria-modal="true" aria-labelledby="shH">
  <div class="ph1"><div><h2 id="shH"></h2><div class="small" id="shT"></div></div><button class="x" id="close" aria-label="Cerrar">×</button></div>
  <div id="art"></div>
@@ -210,7 +211,7 @@ const isAdm=()=>ROL==='admin';
 // --- Modo sin servidor ---
 function leer(){const s=localStorage.getItem(LK);return s?JSON.parse(s):{avance:[],notas:[]}}
 function local(action,d){let j;try{j=leer()}catch{throw new Error('este navegador no permite guardar. Abre el enlace en Chrome')}
- if(action==='marcar'){j.avance=j.avance.filter(a=>!(a.eq===d.eq&&a.paso===d.paso));if(d.on)j.avance.push({eq:d.eq,paso:d.paso,por:'',ts:Date.now()})}
+ if(action==='marcar'){ls.del(VER);j.avance=j.avance.filter(a=>!(a.eq===d.eq&&a.paso===d.paso));if(d.on)j.avance.push({eq:d.eq,paso:d.paso,por:'',ts:Date.now()})}
  else if(action==='nota')j.notas.unshift({id:'n'+Date.now(),eq:d.eq,txt:d.txt,fotos:[],por:'',ts:Date.now()});
  else if(action==='borrarNota')j.notas=j.notas.filter(n=>n.id!==d.id);
  else if(action==='cargar')j.avance=d.avance;
@@ -220,13 +221,37 @@ function local(action,d){let j;try{j=leer()}catch{throw new Error('este navegado
 const codigo=()=>EQ.map(e=>TIP[e.tipo].p.reduce((n,_,i)=>n+(done(e,i)?1<<i:0),0).toString(36).padStart(2,'0')).join('')+'.'+Math.floor(Date.now()/6e4).toString(36);
 function decodificar(h){const m=/^#r=([0-9a-z]+)\.([0-9a-z]{4,7})$/.exec(h);if(!m||m[1].length!==EQ.length*2)return null;const marcas=new Set();
  for(const [k,e] of EQ.entries()){const v=parseInt(m[1].slice(k*2,k*2+2),36);if(!(v>=0&&v<512))return null;for(let i=0;i<9;i++)if(v>>i&1)marcas.add(e.id+'_'+i)}return{marcas,ts:parseInt(m[2],36)*6e4}}
-function mensaje(){let n=0,t=0,fin=0;const L=[];for(const e of EQ){const s=st(e);n+=s.n;t+=s.tot;if(s.k==='fin')fin++;if(s.n)L.push((s.k==='fin'?'✅ ':'🔧 ')+e.t+' · '+e.hab+': '+(s.k==='fin'?'terminado':s.n+' de '+s.tot))}
+function mensaje(img){let n=0,t=0,fin=0;const L=[];for(const e of EQ){const s=st(e);n+=s.n;t+=s.tot;if(s.k==='fin')fin++;if(s.n)L.push((s.k==='fin'?'✅ ':'🔧 ')+e.t+' · '+e.hab+': '+(s.k==='fin'?'terminado':s.n+' de '+s.tot))}
  const nt=N.slice(0,10).map(x=>{const e=EQ.find(q=>q.id===x.eq);return'- '+(e?e.hab+': ':'')+x.txt});
- return['*CNSR piso 3 · Avance de obra '+Math.round(n/t*100)+'%*',fin+' de '+EQ.length+' equipos terminados',...(L.length?['',...L]:[]),...(nt.length?['','Notas:',...nt]:[]),'','Ver o cargar este avance:',location.origin+location.pathname+'#r='+codigo()].join('\n')}
+ return['*CNSR piso 3 · Avance de obra '+Math.round(n/t*100)+'%*',fin+' de '+EQ.length+' equipos terminados',...(!img&&L.length?['',...L]:[]),...(nt.length?['','Notas:',...nt]:[]),'','Ver o cargar este avance:',location.origin+location.pathname+'#r='+codigo()].join('\n')}
+// Imagen del avance para el grupo: se ve en el chat sin abrir nada.
+const CSSI='text{font-family:Geist,Roboto,Arial,sans-serif;fill:#111214}.mu{fill:#5b5f66}.art .ctx{stroke:#cdd0d4;stroke-width:2;fill:none}.art .p{--c:#a9adb3;--f:#f1f2f4}.art .p.k-ok{--c:#0f8456;--f:#d3e9df}.art .s{fill:none;stroke:var(--c);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.art .t{stroke-width:1.5}.art .d{stroke-dasharray:6 5}.art .f{fill:var(--f);stroke:var(--c);stroke-width:2.5}.art .ins{fill:none;stroke:var(--c);stroke-opacity:.3;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}';
+function lamina(){let n=0,t=0,fin=0,run=0;const S=EQ.map(e=>{const x=st(e);n+=x.n;t+=x.tot;if(x.k==='fin')fin++;if(x.k==='run')run++;return x});const p=Math.round(n/t*100);
+ const T=(x,y,z,w,tx,c='')=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" ${c}>${esc(tx)}</text>`;
+ let o='<rect width="1080" height="1440" fill="#e9eaec"/>'+T(48,82,40,700,'Avance de obra · CNSR piso 3')+T(48,122,26,400,'Reemplazo de fan coils · '+when(Date.now()),'class="mu"')
+ +T(44,272,150,700,p+'%',`style="fill:${p?'#0f8456':'#111214'}"`)
+ +T(1032,212,40,700,fin+' de '+EQ.length,'text-anchor="end"')+T(1032,244,25,400,'equipos terminados','text-anchor="end" class="mu"')+T(1032,284,27,600,run+' en ejecución','text-anchor="end" style="fill:#c23c00"')
+ +`<rect x="48" y="306" width="984" height="26" rx="13" fill="#fff"/>`+(p?`<rect x="48" y="306" width="${Math.max(26,984*p/100)}" height="26" rx="13" fill="#0f8456"/>`:'');
+ let y=360;for(const tw of['A','B']){const l=EQ.map((e,i)=>({e,x:S[i]})).filter(q=>q.e.t===tw);o+=T(48,y+28,30,700,'Torre '+tw);y+=44;
+  l.forEach(({e,x},i)=>{const X=48+(i%4)*249,Y=y+Math.floor(i/4)*232,c=x.k==='fin'?'#0f8456':x.k==='run'?'#ff4f00':'#cdd0d4';
+   o+=`<rect x="${X}" y="${Y}" width="237" height="220" rx="12" fill="${x.k==='fin'?'#e3f3eb':'#fff'}" stroke="${c}" stroke-width="${x.k?4:2}"/>`+T(X+14,Y+36,27,700,e.hab)+art(e,x.ss,false).replace('<svg class="art"',`<svg class="art" x="${X+14}" y="${Y+46}" width="209" height="116"`)
+   +`<rect x="${X+14}" y="${Y+170}" width="209" height="9" rx="4.5" fill="#dcdee1"/>`+(x.n?`<rect x="${X+14}" y="${Y+170}" width="${209*x.n/x.tot}" height="9" rx="4.5" fill="${c}"/>`:'')+T(X+14,Y+206,22,600,x.k==='fin'?'✓ Terminado':x.n+' de '+x.tot,x.k==='fin'?'style="fill:#0f8456"':'class="mu"')});
+  y+=Math.ceil(l.length/4)*232+12}
+ return`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440"><style>${CSSI}</style>${o}</svg>`}
+async function foto(){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(lamina());await im.decode();const c=document.createElement('canvas');c.width=1080;c.height=1440;c.getContext('2d').drawImage(im,0,0);
+ return new File([await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('sin imagen')),'image/png'))],'avance-cnsr-piso-3.png',{type:'image/png'})}
+async function enviar(ev){ev.preventDefault();const b=$('#envA');if(b.dataset.w)return;b.dataset.w=1;b.textContent='Preparando imagen…';
+ try{const f=await foto();if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:mensaje(true)});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);$('#note').textContent='Este navegador no comparte imágenes: quedó en tus descargas. Adjúntala en el grupo.';scrollTo(0,0)}}
+ catch(e){if(e.name!=='AbortError')location.href='https://wa.me/?text='+encodeURIComponent(mensaje())}
+ delete b.dataset.w;b.textContent='Enviar avance al grupo'}
+const VER='tfz_solo_ver_'+OBRA; // quien solo mira siempre ve el último reporte que abre
 let REP=null;
 function reporte(){const h=location.hash;if(!LOCAL||!h.startsWith('#r='))return;REP=decodificar(h);history.replaceState(null,'',location.pathname);const b=$('#rep');b.hidden=false;b.scrollIntoView({block:'center'});
  if(!REP){$('#repT').textContent='El enlace del reporte está incompleto. Pide que lo envíen de nuevo.';$('#repSi').hidden=$('#repIg').hidden=true;return}
- const mias=new Set(Object.keys(A)),mas=[...REP.marcas].filter(k=>!mias.has(k)).length,men=[...mias].filter(k=>!REP.marcas.has(k)).length;
+ const mias=new Set(Object.keys(A));
+ if(!mias.size||ls.get(VER)==='1'){$('#repSi').hidden=$('#repIg').hidden=true;cargar(true).then(()=>{ls.set(VER,'1');$('#repT').textContent='Estás viendo el avance enviado el '+when(REP.ts);b.hidden=false});return}
+ const mas=[...REP.marcas].filter(k=>!mias.has(k)).length,men=[...mias].filter(k=>!REP.marcas.has(k)).length;
  $('#repT').textContent='Avance recibido del '+when(REP.ts)+': '+REP.marcas.size+' de '+EQ.length*9+' actividades. '+(mas||men?(mas?'Nuevas para ti: '+mas+'. ':'')+(men?'Marcadas en tu teléfono que no vienen en el reporte: '+men+'.':''):'Es igual a lo que ya tienes.');
  $('#repSi').hidden=!mas;$('#repIg').hidden=!men}
 async function cargar(igual){const a=leer().avance,ya=new Set(a.map(x=>x.eq+'_'+x.paso));const nuevas=[...REP.marcas].filter(k=>!ya.has(k)).map(k=>{const i=k.lastIndexOf('_');return{eq:k.slice(0,i),paso:+k.slice(i+1),por:'',ts:REP.ts}});
@@ -284,7 +309,7 @@ $('#lgF').onsubmit=async ev=>{ev.preventDefault();const n=$('#lgN').value.trim()
 render();
 if(LOCAL){$('#salir').hidden=true;$('#nFo').hidden=true;$('#nfT').textContent='Notas';$('#nTx').placeholder='Opcional: novedad, material, observación. Las fotos van por el grupo';$('#env').hidden=false;document.body.style.paddingBottom='84px';
  $('#repSi').onclick=()=>cargar(false);$('#repIg').onclick=()=>cargar(true);$('#repNo').onclick=()=>{$('#rep').hidden=true};
- $('#envA').onclick=()=>{$('#envA').href='https://wa.me/?text='+encodeURIComponent(mensaje())};
+ $('#envA').onclick=enviar;
  load().then(reporte);addEventListener('hashchange',reporte)}
 else if(!PIN){$('#lgN').value=ME;$('#login').hidden=false}
 else{roleUI();load()}
