@@ -28,6 +28,9 @@ header h1{font-size:clamp(26px,5vw,42px)}
 .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
 #note{margin:8px 0 0;font-size:14px;color:var(--bad)}
 .usr{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px;color:var(--mu);margin-bottom:10px}
+#rep{margin-top:12px;padding:14px;background:var(--pn);border:2px solid var(--ac);border-radius:8px}#rep p{margin:0}#rep[hidden],#rep [hidden],.usr [hidden],.nf [hidden]{display:none}
+#env{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--ln)}#env[hidden]{display:none}
+#env a{display:grid;place-items:center;min-height:52px;max-width:560px;margin:0 auto;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}
 #login{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;padding:16px}#login[hidden]{display:none}
 #login form{width:min(380px,100%);display:grid;gap:12px}#login h2{font-size:30px}#login label{display:grid;gap:4px;font-size:13px;color:var(--mu)}
 </style>
@@ -38,6 +41,7 @@ header h1{font-size:clamp(26px,5vw,42px)}
  <div class="read"><div class="big"><span id="pct">0</span><small>% avance</small></div><div class="kv"><b id="kFin">0/15</b><span>equipos terminados</span></div><div class="kv"><b id="kRun">0</b><span>en ejecución</span></div></div>
  <div class="bar"><i id="bar"></i></div>
  <p id="note"></p>
+ <div id="rep" hidden><p id="repT"></p><div class="row"><button class="btn" id="repSi">Agregar a mi avance</button><button class="btn o" id="repIg">Dejar igual al reporte</button><button class="btn o" id="repNo">Cerrar</button></div></div>
 </div></header>
 
 <style>
@@ -113,11 +117,12 @@ h3.st{font-size:18px;margin:22px 0 8px}
 details{margin-top:18px}summary{cursor:pointer;color:var(--mu);font-size:14px;min-height:32px}
 #msg{font-size:14px;min-height:1.2em;margin:0}
 </style>
+<div id="env" hidden><a id="envA" href="https://wa.me/" target="_blank" rel="noopener">Enviar avance por WhatsApp</a></div>
 <div id="sheet" hidden><div class="pn" role="dialog" aria-modal="true" aria-labelledby="shH">
  <div class="ph1"><div><h2 id="shH"></h2><div class="small" id="shT"></div></div><button class="x" id="close" aria-label="Cerrar">×</button></div>
  <div id="art"></div>
  <ul class="chk" id="chk"></ul>
- <h3 class="st">Notas y fotos</h3>
+ <h3 class="st" id="nfT">Notas y fotos</h3>
  <div class="nf" id="nf"><textarea id="nTx" rows="2" placeholder="Opcional: novedad, material, observación"></textarea><input type="file" id="nFo" accept="image/*" multiple><button class="btn" id="nBtn">Agregar nota</button><p id="msg"></p></div>
  <div id="notes"></div>
  <details id="plBox" hidden><summary>Fechas programadas</summary><div class="row"><label>Inicio<input type="date" id="pIni"></label><label>Fin<input type="date" id="pFin"></label><button class="btn o" id="pSave">Guardar</button></div></details>
@@ -131,6 +136,8 @@ details{margin-top:18px}summary{cursor:pointer;color:var(--mu);font-size:14px;mi
 {
 const API='PEGAR_AQUI_URL_DE_APPS_SCRIPT';
 const OBRA='CNSR-piso3';
+const LOCAL=API.startsWith('PEGAR'); // sin servidor: guarda en este teléfono y se comparte por WhatsApp
+const LK='tfz_avance_'+OBRA;
 const H=['Cierre de válvulas de corte y drenaje del tramo','Desmonte del equipo existente','Montaje del equipo nuevo','Cambio de tramo de tubería de entrada y salida','Cambio de válvula de 3 vías por válvula unidireccional','Aislamiento en poliuretano con chaqueta de aluminio',null,'Conexión eléctrica 220 V y control digital','Llenado, purga y arranque'];
 const TIP={
  fd:{n:'Fan coil desnudo descarga horizontal 18.000 BTU',p:H.map(x=>x??'Adecuación de ducto de suministro y flota de seguridad en bandeja')},
@@ -200,9 +207,34 @@ const done=(e,i)=>A[e.id+'_'+i];
 function st(e){const ss=TIP[e.tipo].p.map((_,i)=>done(e,i)?'ok':'');const n=ss.filter(Boolean).length;return{ss,n,tot:ss.length,k:n===ss.length?'fin':n?'run':''}}
 const isAdm=()=>ROL==='admin';
 
-async function api(action,data={}){if(API.startsWith('PEGAR'))throw new Error('la app aún no está conectada al servidor de Google');const r=await fetch(API,{method:'POST',body:JSON.stringify({action,obra:OBRA,pin:PIN,nombre:ME,...data})});let j;try{j=JSON.parse(await r.text())}catch{throw new Error('el servidor de Google no respondió bien; revisa que la implementación tenga acceso para Cualquier usuario')}if(!j.ok)throw new Error(j.error||'Error del servidor');return j}
+// --- Modo sin servidor ---
+function leer(){const s=localStorage.getItem(LK);return s?JSON.parse(s):{avance:[],notas:[]}}
+function local(action,d){let j;try{j=leer()}catch{throw new Error('este navegador no permite guardar. Abre el enlace en Chrome')}
+ if(action==='marcar'){j.avance=j.avance.filter(a=>!(a.eq===d.eq&&a.paso===d.paso));if(d.on)j.avance.push({eq:d.eq,paso:d.paso,por:'',ts:Date.now()})}
+ else if(action==='nota')j.notas.unshift({id:'n'+Date.now(),eq:d.eq,txt:d.txt,fotos:[],por:'',ts:Date.now()});
+ else if(action==='borrarNota')j.notas=j.notas.filter(n=>n.id!==d.id);
+ else if(action==='cargar')j.avance=d.avance;
+ if(action!=='estado')try{localStorage.setItem(LK,JSON.stringify(j))}catch{throw new Error('este navegador no permite guardar. Abre el enlace en Chrome')}
+ return j}
+// Reporte en el enlace: 2 caracteres por equipo (9 actividades) y la hora en minutos.
+const codigo=()=>EQ.map(e=>TIP[e.tipo].p.reduce((n,_,i)=>n+(done(e,i)?1<<i:0),0).toString(36).padStart(2,'0')).join('')+'.'+Math.floor(Date.now()/6e4).toString(36);
+function decodificar(h){const m=/^#r=([0-9a-z]+)\.([0-9a-z]{4,7})$/.exec(h);if(!m||m[1].length!==EQ.length*2)return null;const marcas=new Set();
+ for(const [k,e] of EQ.entries()){const v=parseInt(m[1].slice(k*2,k*2+2),36);if(!(v>=0&&v<512))return null;for(let i=0;i<9;i++)if(v>>i&1)marcas.add(e.id+'_'+i)}return{marcas,ts:parseInt(m[2],36)*6e4}}
+function mensaje(){let n=0,t=0,fin=0;const L=[];for(const e of EQ){const s=st(e);n+=s.n;t+=s.tot;if(s.k==='fin')fin++;if(s.n)L.push((s.k==='fin'?'✅ ':'🔧 ')+e.t+' · '+e.hab+': '+(s.k==='fin'?'terminado':s.n+' de '+s.tot))}
+ const nt=N.slice(0,10).map(x=>{const e=EQ.find(q=>q.id===x.eq);return'- '+(e?e.hab+': ':'')+x.txt});
+ return['*CNSR piso 3 · Avance de obra '+Math.round(n/t*100)+'%*',fin+' de '+EQ.length+' equipos terminados',...(L.length?['',...L]:[]),...(nt.length?['','Notas:',...nt]:[]),'','Ver o cargar este avance:',location.origin+location.pathname+'#r='+codigo()].join('\n')}
+let REP=null;
+function reporte(){const h=location.hash;if(!LOCAL||!h.startsWith('#r='))return;REP=decodificar(h);history.replaceState(null,'',location.pathname);const b=$('#rep');b.hidden=false;b.scrollIntoView({block:'center'});
+ if(!REP){$('#repT').textContent='El enlace del reporte está incompleto. Pide que lo envíen de nuevo.';$('#repSi').hidden=$('#repIg').hidden=true;return}
+ const mias=new Set(Object.keys(A)),mas=[...REP.marcas].filter(k=>!mias.has(k)).length,men=[...mias].filter(k=>!REP.marcas.has(k)).length;
+ $('#repT').textContent='Avance recibido del '+when(REP.ts)+': '+REP.marcas.size+' de '+EQ.length*9+' actividades. '+(mas||men?(mas?'Nuevas para ti: '+mas+'. ':'')+(men?'Marcadas en tu teléfono que no vienen en el reporte: '+men+'.':''):'Es igual a lo que ya tienes.');
+ $('#repSi').hidden=!mas;$('#repIg').hidden=!men}
+async function cargar(igual){const a=leer().avance,ya=new Set(a.map(x=>x.eq+'_'+x.paso));const nuevas=[...REP.marcas].filter(k=>!ya.has(k)).map(k=>{const i=k.lastIndexOf('_');return{eq:k.slice(0,i),paso:+k.slice(i+1),por:'',ts:REP.ts}});
+ try{apply(await api('cargar',{avance:[...(igual?a.filter(x=>REP.marcas.has(x.eq+'_'+x.paso)):a),...nuevas]}));$('#rep').hidden=true}catch(e){$('#repT').textContent='No se guardó: '+e.message}}
+
+async function api(action,data={}){if(LOCAL)return local(action,data);const r=await fetch(API,{method:'POST',body:JSON.stringify({action,obra:OBRA,pin:PIN,nombre:ME,...data})});let j;try{j=JSON.parse(await r.text())}catch{throw new Error('el servidor de Google no respondió bien; revisa que la implementación tenga acceso para Cualquier usuario')}if(!j.ok)throw new Error(j.error||'Error del servidor');return j}
 function apply(j){A={};for(const a of j.avance||[])if(typeof a.eq==='string')A[a.eq+'_'+a.paso]={por:a.por,ts:a.ts};N=(j.notas||[]).filter(n=>typeof n.eq==='string');P={};for(const p of j.plan||[])P[p.eq]=p;if(j.rol&&j.rol!==ROL){ROL=j.rol;ls.set('tfz_rol',ROL);roleUI()}loaded=true;$('#note').textContent='';render()}
-async function load(){if(!PIN||busy.size)return;try{apply(await api('estado'))}catch(e){$('#note').textContent=navigator.onLine?'No se pudo actualizar: '+e.message:'Sin conexión. Se actualizará cuando vuelva la señal.';if(/acceso/i.test(e.message))logout()}}
+async function load(){if((!PIN&&!LOCAL)||busy.size)return;try{apply(await api('estado'))}catch(e){$('#note').textContent=navigator.onLine?'No se pudo actualizar: '+e.message:'Sin conexión. Se actualizará cuando vuelva la señal.';if(/acceso/i.test(e.message))logout()}}
 
 function renderTop(){let n=0,t=0,fin=0,run=0;for(const e of EQ){const s=st(e);n+=s.n;t+=s.tot;if(s.k==='fin')fin++;if(s.k==='run')run++}const p=Math.round(n/t*100);
  $('#pct').textContent=p;$('#bar').style.width=p+'%';$('#kFin').textContent=fin+'/'+EQ.length;$('#kRun').textContent=run}
@@ -216,10 +248,10 @@ const fid=f=>typeof f==='string'&&/^[\w-]+$/.test(f);
 function renderSheet(){if(!cur)return;const e=EQ.find(q=>q.id===cur),s=st(e);
  $('#shT').textContent=TIP[e.tipo].n+' · '+(s.k==='fin'?'terminado':s.n+' de '+s.tot+' actividades');
  $('#art').innerHTML=art(e,s.ss,true);
- $('#chk').innerHTML=TIP[e.tipo].p.map((t,i)=>{const d=done(e,i);return`<li><button class="${d?'on':''}" data-i="${i}" aria-pressed="${!!d}"${busy.has(i)?' disabled':''}><span class="c">${d?'✓':''}</span><span>${i+1}. ${esc(t)}${d?`<small>${esc(d.por)} · ${when(d.ts)}</small>`:''}</span></button></li>`}).join('');
+ $('#chk').innerHTML=TIP[e.tipo].p.map((t,i)=>{const d=done(e,i);return`<li><button class="${d?'on':''}" data-i="${i}" aria-pressed="${!!d}"${busy.has(i)?' disabled':''}><span class="c">${d?'✓':''}</span><span>${i+1}. ${esc(t)}${d?`<small>${d.por?esc(d.por)+' · ':''}${when(d.ts)}</small>`:''}</span></button></li>`}).join('');
  const ns=N.filter(n=>n.eq===cur);
  $('#notes').innerHTML=ns.length?ns.map(n=>{const ph=(Array.isArray(n.fotos)?n.fotos:[]).filter(fid).map(f=>`<a href="https://drive.google.com/file/d/${f}/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${f}&sz=w400" alt="Foto" loading="lazy"></a>`).join('');
-  return`<div class="nt">${n.txt?`<p>${esc(n.txt)}</p>`:''}${ph?`<div class="ph">${ph}</div>`:''}<div class="small">${esc(n.por)} · ${when(n.ts)}${isAdm()||n.por===ME?` · <button class="lk" data-del="${esc(n.id)}">Borrar</button>`:''}</div></div>`}).join(''):'<p class="small">Sin notas.</p>'}
+  return`<div class="nt">${n.txt?`<p>${esc(n.txt)}</p>`:''}${ph?`<div class="ph">${ph}</div>`:''}<div class="small">${n.por?esc(n.por)+' · ':''}${when(n.ts)}${isAdm()||n.por===ME?` · <button class="lk" data-del="${esc(n.id)}">Borrar</button>`:''}</div></div>`}).join(''):'<p class="small">Sin notas.</p>'}
 function render(){renderTop();renderPlano();renderGantt();renderSheet()}
 
 function open(id){const e=EQ.find(q=>q.id===id);if(!e)return;cur=id;$('#shH').textContent=e.t+' · '+e.hab;const p=plan(e);$('#pIni').value=p.ini;$('#pFin').value=p.fin;$('#msg').textContent='';
@@ -250,7 +282,10 @@ $('#lgF').onsubmit=async ev=>{ev.preventDefault();const n=$('#lgN').value.trim()
  try{const j=await api('estado');ls.set('tfz_nombre',ME);ls.set('tfz_pin',PIN);$('#login').hidden=true;apply(j);roleUI()}catch(e){PIN='';$('#lgM').textContent=e.message}};
 
 render();
-if(API.startsWith('PEGAR')){$('#note').textContent='Falta configurar la URL del servidor (Apps Script).'}
+if(LOCAL){$('#salir').hidden=true;$('#nFo').hidden=true;$('#nfT').textContent='Notas';$('#nTx').placeholder='Opcional: novedad, material, observación. Las fotos van por el grupo';$('#env').hidden=false;document.body.style.paddingBottom='84px';
+ $('#repSi').onclick=()=>cargar(false);$('#repIg').onclick=()=>cargar(true);$('#repNo').onclick=()=>{$('#rep').hidden=true};
+ $('#envA').onclick=()=>{$('#envA').href='https://wa.me/?text='+encodeURIComponent(mensaje())};
+ load().then(reporte);addEventListener('hashchange',reporte)}
 else if(!PIN){$('#lgN').value=ME;$('#login').hidden=false}
 else{roleUI();load()}
 setInterval(()=>{if(document.visibilityState==='visible')load()},20000);
